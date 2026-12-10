@@ -91,3 +91,6 @@ Layout: `server/store.mjs` (collection and taste), `server/commons.mjs` (search 
 ## License
 
 The MIT license covers the code. Reproductions and museum data keep their own rights and belong to their sources.
+
+## Balanced daily selection
+An artist can return after 14 museum days. After two consecutive paintings of one movement, the next pick must have a different verified movement. Ratings guide similar colors, moods, subjects and techniques across different artists. Fresh Commons searches only; no fallback to stored stock. Today and favorites remain unchanged.

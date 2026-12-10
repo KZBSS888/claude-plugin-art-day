@@ -1,3 +1,4 @@
+import {diversityReason} from './diversity.mjs';
 // The tools Claude and the card can call. Reading and writing are kept in separate tools.
 // Descriptions and replies are for the model and stay in English; titles are shown to the person
 // and follow the language of the collection, as every text of the cards does.
@@ -164,6 +165,8 @@ export function createTools({store, commons, random = Math.random, dataDir = nul
       return reply(JSON.stringify(list), {candidates: list});
     },
     art_day_pick: ({candidates}) => {
+      const brief=store.brief(); candidates=candidates.filter(a=>!diversityReason({...a,tags:Array.isArray(a.tags)?a.tags:Object.values(a.tags||{}).flat()},brief.recent,brief.today));
+      if(!candidates.length)throw Error('No eligible fresh candidates; search different artists/movements');
       const weights = weigh(candidates, store.taste());
       const chosen = candidates[draw(weights, random)];
       const result = {chosenId: chosen.id, weights: candidates.map((candidate, index) => ({id: candidate.id, weight: Number(weights[index].toFixed(2))}))};

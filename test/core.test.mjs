@@ -13,9 +13,9 @@ import {draw, weigh} from '../server/pick.mjs';
 import {artDate, createStore, normalizeTags} from '../server/store.mjs';
 
 const card = (n, extra = {}) => ({
-  id: 'commons:M' + n, work: 'Q' + n, sha1: 'sha' + n, title: 'Картина ' + n, artist: 'Художник', year: '1900', museum: 'Музей',
+  id: 'commons:M' + n, work: 'Q' + n, sha1: 'sha' + n, title: 'Картина ' + n, artist: 'Художник '+n, year: '1900', museum: 'Музей',
   sourceUrl: 'https://commons.wikimedia.org/wiki/File:' + n, viewUrl: 'https://upload.wikimedia.org/' + n + '.jpg',
-  rights: 'Public Domain', story: 'История', detail: 'Деталь', tags: ['landscape', 'blue'], facts: {title: 'Painting ' + n, artist: 'Painter'}, ...extra,
+  rights: 'Public Domain', story: 'История', detail: 'Деталь', tags: ['landscape', 'blue'], facts: {title: 'Painting ' + n, artist: 'Painter '+n}, ...extra,
 });
 
 test('museum date follows 09:00 Paris in winter, summer and on the DST change', () => {
@@ -34,7 +34,7 @@ test('one painting per day, no repeats, old cards shrink, favorites stay whole',
   now = new Date('2026-11-20T10:00Z');
   assert.throws(() => store.publish(card(9, {work: 'Q1'})), /already been shown/); // same artwork, another file
   assert.throws(() => store.publish(card(9, {sha1: 'sha1'})), /already been shown/); // same bytes
-  assert.throws(() => store.publish(card(9, {facts: {title: 'Painting 1', artist: 'Painter'}})), /already been shown/);
+  assert.throws(() => store.publish(card(9, {facts: {title: 'Painting 1', artist: 'Painter 1'}})), /already been shown/);
   store.publish(card(2));
   now = new Date('2026-11-21T10:00Z');
   store.publish(card(3));
@@ -322,3 +322,5 @@ test('the language is that of the system: detected, overridable, and every fixed
   assert.equal(old.view().lang, 'en');
   assert.ok(old.profile().startsWith('# My taste'));
 });
+
+test('balanced diversity rejects recent author and third consecutive movement at publication',()=>{let now=new Date('2026-12-01T10:00Z');const s=createStore(null,{clock:()=>now});s.publish(card(1,{tags:['symbolism']}));now=new Date('2026-12-02T10:00Z');assert.throws(()=>s.publish(card(2,{facts:{artist:'Painter 1',title:'Another'},tags:['romanticism']})),/14/);s.publish(card(2,{tags:['symbolism']}));now=new Date('2026-12-03T10:00Z');assert.throws(()=>s.publish(card(3,{tags:['symbolism']})),/movement/);s.publish(card(3,{tags:['romanticism']}));assert.equal(s.brief().diversity.artistCooldownDays,14)});

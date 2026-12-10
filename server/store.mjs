@@ -1,3 +1,4 @@
+import {diversityContext,diversityReason} from './diversity.mjs';
 // Personal collection: one JSON file, written atomically. No database, no dependencies.
 import {existsSync, mkdirSync, readFileSync, renameSync, writeFileSync} from 'node:fs';
 import {join} from 'node:path';
@@ -98,7 +99,7 @@ export function createStore(dir, {clock = () => new Date(), system = systemLangu
       if (id === current || pref(id).favorite || card.compact) continue;
       state.cards[id] = {
         id, compact: true, date: card.date, title: card.title, artist: card.artist, year: card.year,
-        sourceUrl: card.sourceUrl, tags: card.tags, facets: card.facets,
+        sourceUrl: card.sourceUrl, facts:card.facts, movement:card.movement, tags: card.tags, facets: card.facets,
       };
     }
   }
@@ -178,6 +179,8 @@ export function createStore(dir, {clock = () => new Date(), system = systemLangu
     // Repeats are matched on the source's own title and artist, not on the translated display text.
     if (seen({...card, ...card.facts})) throw new Error('This work has already been shown.');
     const day = today();
+    const reason=diversityReason({...card,tags:Array.isArray(card.tags)?card.tags:Object.values(card.tags||{}).flat()},Object.values(state.cards),day);
+    if(reason)throw new Error(reason);
     state.cards[card.id] = {...card, ...normalizeTags(card.tags), date: day};
     state.days.push({day, id: card.id, work: card.work || '', sha1: card.sha1 || '', identity: identity(card.facts || card)});
     state.icon = icon;
@@ -249,11 +252,11 @@ export function createStore(dir, {clock = () => new Date(), system = systemLangu
   function brief() {
     const recent = [...state.days].reverse().slice(0, 30).map(day => {
       const card = state.cards[day.id] || {}, p = pref(day.id);
-      return {date: day.day, title: card.title, artist: card.artist, tags: card.tags, rating: p.rating, favorite: p.favorite, traits: p.traits};
+      return {date: day.day, title: card.title, artist: card.artist, facts:card.facts, movement:card.movement, tags: card.tags, rating: p.rating, favorite: p.favorite, traits: p.traits};
     });
     const {tag, name, auto} = language();
     // The day's texts are written in `language`. When its fixed card texts are not translated yet, the English source rides along.
-    return {today: today(), stale: stale(), enabled: state.enabled, attemptsLeft: attemptsLeft(), shownCount: state.days.length, taste: taste(), recent,
+    return {today: today(), stale: stale(), enabled: state.enabled, attemptsLeft: attemptsLeft(), shownCount: state.days.length, taste: taste(), diversity:diversityContext(Object.values(state.cards),today()), recent,
       language: {tag, name, auto}, labelsNeeded: labelsNeeded(), ...(labelsNeeded() ? {labelsSource: SOURCE_STRINGS} : {})};
   }
 
